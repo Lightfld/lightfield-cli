@@ -213,6 +213,7 @@ func TestMeetingDefinitions(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"meeting", "definitions",
+			"--include-archived=true",
 		)
 	})
 }

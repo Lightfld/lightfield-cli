@@ -50,7 +50,7 @@ var noteCreate = requestflag.WithInnerFlags(cli.Command{
 
 var noteRetrieve = cli.Command{
 	Name:    "retrieve",
-	Usage:   "Retrieves a single note by its ID.",
+	Usage:   "Retrieves a single note by its ID. A note attached to a meeting you cannot fully\nsee is not found, unless you created the note.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -66,7 +66,7 @@ var noteRetrieve = cli.Command{
 
 var noteUpdate = requestflag.WithInnerFlags(cli.Command{
 	Name:    "update",
-	Usage:   "Updates an existing note by ID. Only included fields and relationships are\nmodified.",
+	Usage:   "Updates an existing note by ID. Only included fields and relationships are\nmodified. A note attached to a meeting you cannot fully see is not found, unless\nyou created the note.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -105,9 +105,19 @@ var noteUpdate = requestflag.WithInnerFlags(cli.Command{
 
 var noteList = cli.Command{
 	Name:    "list",
-	Usage:   "Returns a paginated list of notes. Results are sorted by when the record was\ncreated in Lightfield (`createdAt`), newest first. Use `offset` and `limit` to\npaginate through results. Pass `status=trashed` to list notes currently in the\ntrash instead of live records. Listing trashed records additionally requires the\n`notes:restore` scope. See\n<u>[List endpoints](/using-the-api/list-endpoints/)</u> for more information\nabout pagination.",
+	Usage:   "Returns a paginated list of notes. A note attached to a meeting you cannot fully\nsee is left out, unless you created the note. Results are sorted by when the\nrecord was created in Lightfield (`createdAt`), newest first, unless you set\n`sort`; sort by `$updatedAt` to poll for changes. Filter with\n`field[operator]=value` parameters, which must all match, or with a JSON\n`filter` for `or` logic and nested groups. Use `fields` to return only the\nfields you need, which makes large pulls much smaller. Use `offset` and `limit`\nto paginate through results. Pass `status=trashed` to list notes currently in\nthe trash instead of live records. Listing trashed records additionally requires\nthe `notes:restore` scope. See\n<u>[List endpoints](/using-the-api/list-endpoints/)</u> for more information\nabout pagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:      "fields",
+			Usage:     "Comma-separated field and relationship keys to return, keyed as in the record (`$name,$stage,region`). Each record then holds only these in `fields` and `relationships`; `id`, timestamps and `httpLink` are always returned. Omit to return every field. Selecting fewer fields makes large pulls much smaller.",
+			QueryPath: "fields",
+		},
+		&requestflag.Flag[string]{
+			Name:      "filter",
+			Usage:     "A JSON filter tree, for `or` logic or nested groups: one condition `{\"field\": \"$stage\", \"operator\": \"equal\", \"value\": \"Proposal\"}`, or an `and` / `or` group whose items are conditions or one more level of groups, e.g. `{\"or\": [{\"field\": \"$stage\", \"value\": \"Proposal\"}, {\"field\": \"$stage\", \"value\": \"Negotiation\"}]}`. `operator` defaults to `equal`, or `contains` for a field that holds several values; prefix it with `-` to negate. At most 25 conditions. URL-encode the JSON. It is ANDed with any `field[operator]=value` parameters.",
+			QueryPath: "filter",
+		},
 		&requestflag.Flag[int64]{
 			Name:      "limit",
 			Usage:     "Maximum number of records to return. Defaults to 25, maximum 25.",
@@ -117,6 +127,11 @@ var noteList = cli.Command{
 			Name:      "offset",
 			Usage:     "Number of records to skip for pagination. Defaults to 0.",
 			QueryPath: "offset",
+		},
+		&requestflag.Flag[string]{
+			Name:      "sort",
+			Usage:     "Result order: `$createdAt` or `$updatedAt`, oldest first, or prefixed with `-` for newest first. Defaults to `-$createdAt`. Use `$updatedAt` to process changes oldest first.",
+			QueryPath: "sort",
 		},
 		&requestflag.Flag[string]{
 			Name:      "status",
@@ -130,7 +145,7 @@ var noteList = cli.Command{
 
 var noteDelete = cli.Command{
 	Name:    "delete",
-	Usage:   "Moves a note to the trash. The note is soft-deleted and may be restored from the\nLightfield UI.",
+	Usage:   "Moves a note to the trash. The note is soft-deleted and may be restored from the\nLightfield UI. A note attached to a meeting you cannot fully see is not found,\nunless you created the note.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -149,10 +164,17 @@ var noteDelete = cli.Command{
 }
 
 var noteDefinitions = cli.Command{
-	Name:            "definitions",
-	Usage:           "Returns the schema for the field and relationship definitions available on\nnotes. Useful for understanding the shape of note data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
-	Suggest:         true,
-	Flags:           []cli.Flag{},
+	Name:    "definitions",
+	Usage:   "Returns the schema for the field and relationship definitions available on\nnotes. Useful for understanding the shape of note data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[bool]{
+			Name:      "include-archived",
+			Usage:     "Include archived field and relationship definitions, and those of an archived custom object type or whose other end is one. Defaults to false.",
+			Default:   false,
+			QueryPath: "includeArchived",
+		},
+	},
 	Action:          handleNoteDefinitions,
 	HideHelpCommand: true,
 }
@@ -418,9 +440,11 @@ func handleNoteDefinitions(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	params := githubcomlightfldlightfieldgo.NoteDefinitionsParams{}
+
 	var res []byte
 	options = append(options, option.WithResponseBodyInto(&res))
-	_, err = client.Note.Definitions(ctx, options...)
+	_, err = client.Note.Definitions(ctx, params, options...)
 	if err != nil {
 		return err
 	}

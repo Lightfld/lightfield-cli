@@ -131,8 +131,11 @@ func TestNoteList(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"note", "list",
+			"--fields", "fields",
+			"--filter", "filter",
 			"--limit", "1",
 			"--offset", "0",
+			"--sort", "$createdAt",
 			"--status", "active",
 		)
 	})
@@ -180,6 +183,7 @@ func TestNoteDefinitions(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"note", "definitions",
+			"--include-archived=true",
 		)
 	})
 }

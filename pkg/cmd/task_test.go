@@ -135,8 +135,11 @@ func TestTaskList(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"task", "list",
+			"--fields", "fields",
+			"--filter", "filter",
 			"--limit", "1",
 			"--offset", "0",
+			"--sort", "$createdAt",
 			"--status", "active",
 		)
 	})
@@ -184,6 +187,7 @@ func TestTaskDefinitions(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"task", "definitions",
+			"--include-archived=true",
 		)
 	})
 }

@@ -15,7 +15,7 @@ func TestSequenceCreate(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"sequence", "create",
-			"--definition", "{description: x, steps: [{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, mode: AGENT}], messaging: {callToAction: P, persona: P, trigger: P, valueProp: P}, pacing: {EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}, priority: HIGH, sendWindow: {daysOfWeek: [0], endHour: 1, startHour: 0, timezone: timezone}}",
+			"--definition", "{description: x, steps: [{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, mode: AGENT, threading: REPLY}], messaging: {callToAction: P, persona: P, trigger: P, valueProp: P}, pacing: {EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}, priority: HIGH, sendWindow: {daysOfWeek: [0], endHour: 1, startHour: 0, timezone: timezone}}",
 			"--name", "x",
 			"--reviewer", "x",
 			"--sender", "x",
@@ -32,7 +32,7 @@ func TestSequenceCreate(t *testing.T) {
 			"--api-key", "string",
 			"sequence", "create",
 			"--definition.description", "x",
-			"--definition.steps", "[{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, mode: AGENT}]",
+			"--definition.steps", "[{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, mode: AGENT, threading: REPLY}]",
 			"--definition.messaging", "{callToAction: P, persona: P, trigger: P, valueProp: P}",
 			"--definition.pacing", "{EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}",
 			"--definition.priority", "HIGH",
@@ -54,6 +54,7 @@ func TestSequenceCreate(t *testing.T) {
 			"      prompt: x\n" +
 			"      type: EMAIL\n" +
 			"      mode: AGENT\n" +
+			"      threading: REPLY\n" +
 			"  messaging:\n" +
 			"    callToAction: P\n" +
 			"    persona: P\n" +
@@ -354,7 +355,7 @@ func TestSequenceUpdateDraft(t *testing.T) {
 			"--api-key", "string",
 			"sequence", "update-draft",
 			"--id", "id",
-			"--definition", "{description: x, messaging: {callToAction: P, persona: P, trigger: P, valueProp: P}, pacing: {EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}, priority: HIGH, sendWindow: {daysOfWeek: [0], endHour: 1, startHour: 0, timezone: timezone}, steps: [{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, id: x, mode: AGENT}]}",
+			"--definition", "{description: x, messaging: {callToAction: P, persona: P, trigger: P, valueProp: P}, pacing: {EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}, priority: HIGH, sendWindow: {daysOfWeek: [0], endHour: 1, startHour: 0, timezone: timezone}, steps: [{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, id: x, mode: AGENT, threading: REPLY}]}",
 			"--expected-version", "expectedVersion",
 			"--name", "x",
 			"--reviewers", "{add: [x], remove: [x]}",
@@ -377,7 +378,7 @@ func TestSequenceUpdateDraft(t *testing.T) {
 			"--definition.pacing", "{EMAIL: {dailyLimit: 1}, LINKEDIN_INVITE: {dailyLimit: 1}, LINKEDIN_MESSAGE: {dailyLimit: 1}}",
 			"--definition.priority", "HIGH",
 			"--definition.send-window", "{daysOfWeek: [0], endHour: 1, startHour: 0, timezone: timezone}",
-			"--definition.steps", "[{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, id: x, mode: AGENT}]",
+			"--definition.steps", "[{deliveryMode: AUTO, name: x, prompt: x, type: EMAIL, id: x, mode: AGENT, threading: REPLY}]",
 			"--expected-version", "expectedVersion",
 			"--name", "x",
 			"--reviewers.add", "[x]",
@@ -418,6 +419,7 @@ func TestSequenceUpdateDraft(t *testing.T) {
 			"      type: EMAIL\n" +
 			"      id: x\n" +
 			"      mode: AGENT\n" +
+			"      threading: REPLY\n" +
 			"expectedVersion: expectedVersion\n" +
 			"name: x\n" +
 			"reviewers:\n" +
@@ -448,6 +450,7 @@ func TestSequenceUpdateEnrollments(t *testing.T) {
 			"--id", "id",
 			"--add", "x",
 			"--remove", "x",
+			"--send-as", "{memberId: x, type: MEMBER}",
 		)
 	})
 
@@ -457,7 +460,10 @@ func TestSequenceUpdateEnrollments(t *testing.T) {
 			"add:\n" +
 			"  - x\n" +
 			"remove:\n" +
-			"  - x\n")
+			"  - x\n" +
+			"sendAs:\n" +
+			"  memberId: x\n" +
+			"  type: MEMBER\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",

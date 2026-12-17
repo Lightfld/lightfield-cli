@@ -240,7 +240,7 @@ var sequenceListTemplateVariables = cli.Command{
 
 var sequencePublishDraft = cli.Command{
 	Name:    "publish-draft",
-	Usage:   "Publishes the open draft at `expectedVersion` and returns the sequence. A first\npublish leaves the sequence `DEACTIVATED`; activate it to start sending.\nContacts already enrolled continue on the new version.",
+	Usage:   "Publishes the open draft at `expectedVersion` and returns the sequence. A first\npublish leaves the sequence `DEACTIVATED`; activate it to start sending. A\nsequence that is not active publishes without senders; it needs an available\nsender for each channel its steps use only to activate. LinkedIn steps still\nneed a plan that includes LinkedIn, whether or not the sequence is active.\nContacts already enrolled continue on the new version.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -503,6 +503,11 @@ var sequenceUpdateEnrollments = cli.Command{
 			Name:     "remove",
 			Usage:    "Contact IDs to unenroll. Cancels open enrollments and preserves their history.",
 			BodyPath: "remove",
+		},
+		&requestflag.Flag[map[string]any]{
+			Name:     "send-as",
+			Usage:    "Who the contacts in `add` hear from on every channel. Omit to send as the member the API key belongs to. Contacts already enrolled keep their sender.",
+			BodyPath: "sendAs",
 		},
 	},
 	Action:          handleSequenceUpdateEnrollments,

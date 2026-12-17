@@ -16,7 +16,7 @@ import (
 
 var emailRetrieve = cli.Command{
 	Name:    "retrieve",
-	Usage:   "Retrieves a single email by its ID. Email fields are redacted based on the\ncaller-specific privacy resolution, and the response includes a read-only\n`accessLevel`.",
+	Usage:   "Retrieves a single email by its ID. Email fields are redacted based on the\ncaller-specific privacy resolution, and the response includes a read-only\n`accessLevel`. When `accessLevel` is `METADATA`, the `$account` and\n`$opportunity` relationships are left out, as in the Lightfield app, and so is a\ncustom object's read-only `$obj-<type>-mail` relationship.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -52,7 +52,7 @@ var emailList = cli.Command{
 
 var emailDelete = cli.Command{
 	Name:    "delete",
-	Usage:   "Moves an email logged through `POST /v1/emails/log` to the trash. Synced emails\ncannot be deleted here. Only participants on the email and workspace owners may\ndelete it.",
+	Usage:   "Moves an email to the trash, whether it was synced from a connected mailbox or\nlogged through `POST /v1/emails/log`. A trashed synced email stays in the trash\nwhen its mailbox syncs again. Only participants on the email and workspace\nowners may delete it.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -83,7 +83,7 @@ var emailDraft = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[[]string]{
 			Name:     "attachment",
-			Usage:    "Optional list of file IDs (uploaded via the Files API) to attach to the draft. Maximum 5 attachments per draft. Gmail: up to 20 MB combined raw attachment size. Outlook: up to 3 MB per attachment. Uploads with purpose email_attachment accept up to 20 MB per file; sender-specific limits apply when sending or creating a draft.",
+			Usage:    "Optional list of file IDs (uploaded via the Files API) to attach to the draft. Maximum 5 attachments per draft. Gmail: up to 20 MB combined raw attachment size. Outlook: up to 3 MB per attachment, or 20 MB combined where larger Outlook attachments are enabled. Uploads with purpose email_attachment accept up to 20 MB per file; sender-specific limits apply when sending or creating a draft.",
 			BodyPath: "attachments",
 		},
 		&requestflag.Flag[[]string]{
@@ -142,7 +142,7 @@ var emailLog = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[bool]{
 			Name:     "auto-create-records",
-			Usage:    "When true, the post-create sync may create account and contact records for unknown external participants.",
+			Usage:    "When true, the post-create sync may create account and contact records for unknown external participants. The email is logged either way, and only the record types the caller may create are created. Accounts are created from contacts: when contacts are restricted, an account is created only for a participant who already has one. When the caller's current permissions restrict either type, the response carries the header `Lightfield-Warning: auto_create_records.restricted; types=account,contact`, listing the restricted types.",
 			BodyPath: "autoCreateRecords",
 		},
 		&requestflag.Flag[map[string]any]{
@@ -205,7 +205,7 @@ var emailLog = requestflag.WithInnerFlags(cli.Command{
 
 var emailRestore = cli.Command{
 	Name:    "restore",
-	Usage:   "Restores a trashed email that was logged through `POST /v1/emails/log`, bringing\nit back to active. Synced emails cannot be restored here. Calling restore on an\nemail that is not trashed is a no-op and returns the existing record.",
+	Usage:   "Restores a trashed email, synced or logged, bringing it back to active. Only\nparticipants on the email and workspace owners may restore it. Calling restore\non an email that is not trashed is a no-op and returns the existing record.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -254,7 +254,7 @@ var emailSend = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[[]string]{
 			Name:     "attachment",
-			Usage:    "Optional list of file IDs (uploaded via the Files API) to attach to the email. Maximum 5 attachments per email. Gmail: up to 20 MB combined raw attachment size. Outlook: up to 3 MB per attachment. Uploads with purpose email_attachment accept up to 20 MB per file; sender-specific limits apply when sending or creating a draft.",
+			Usage:    "Optional list of file IDs (uploaded via the Files API) to attach to the email. Maximum 5 attachments per email. Gmail: up to 20 MB combined raw attachment size. Outlook: up to 3 MB per attachment, or 20 MB combined where larger Outlook attachments are enabled. Uploads with purpose email_attachment accept up to 20 MB per file; sender-specific limits apply when sending or creating a draft.",
 			BodyPath: "attachments",
 		},
 		&requestflag.Flag[[]string]{

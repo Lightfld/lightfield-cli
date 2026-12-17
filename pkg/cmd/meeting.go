@@ -16,7 +16,7 @@ import (
 
 var meetingCreate = requestflag.WithInnerFlags(cli.Command{
 	Name:    "create",
-	Usage:   "Creates a new meeting record. This endpoint only supports creation of meetings\nin the past. The `$title`, `$startDate`, and `$endDate` fields are required.\nOnly the `$transcript` relationship is writable on create; all other meeting\nrelationships are system-managed. The `$account` and `$opportunity`\nrelationships are read-only and are derived from the meeting's `$contact`\nattendees and the accounts/opportunities those contacts belong to. The response\nis privacy-aware and includes a read-only `accessLevel`. See\n<u>[Uploading meeting transcripts](/using-the-api/uploading-meeting-transcripts/)</u>\nfor the full file upload and transcript attachment flow.",
+	Usage:   "Creates a new meeting record. This endpoint only supports creation of meetings\nin the past. The `$title`, `$startDate`, and `$endDate` fields are required.\nOnly the `$transcript` relationship is writable on create; all other meeting\nrelationships are system-managed. The `$account` and `$opportunity`\nrelationships are read-only and are derived from the meeting's `$contact`\nattendees and the accounts/opportunities those contacts belong to. They are left\nout when `accessLevel` is `METADATA`, as in the Lightfield app. A custom\nobject's `$obj-<type>-meeting` relationship, to the records those contacts are\nlinked to through a relationship that forwards synced activity, is read-only and\nleft out at `METADATA` in the same way. At `METADATA`, the response also names\nno attendee: `$title` is a neutral \"Private meeting\", and `$attendeeEmails`,\n`$organizerEmail`, `$manuallyAddedAttendeeEmails`,\n`$manuallyRemovedAttendeeEmails` and the `$contact` and `$member` relationships\nare left out. The response is privacy-aware and includes a read-only\n`accessLevel`. See\n<u>[Uploading meeting transcripts](/using-the-api/uploading-meeting-transcripts/)</u>\nfor the full file upload and transcript attachment flow.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[map[string]any]{
@@ -27,7 +27,7 @@ var meetingCreate = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[bool]{
 			Name:     "auto-create-records",
-			Usage:    "When true, the initial post-create meeting sync may auto-create account and contact records for external attendees.",
+			Usage:    "When true, the initial post-create meeting sync may auto-create account and contact records for external attendees. The meeting is created either way, and only the record types the caller may create are created. Accounts are created from contacts: when contacts are restricted, an account is created only for an attendee who already has one. When the caller's current permissions restrict either type, the response carries the header `Lightfield-Warning: auto_create_records.restricted; types=account,contact`, listing the restricted types.",
 			BodyPath: "autoCreateRecords",
 		},
 		&requestflag.Flag[map[string]any]{
@@ -92,7 +92,7 @@ var meetingCreate = requestflag.WithInnerFlags(cli.Command{
 
 var meetingRetrieve = cli.Command{
 	Name:    "retrieve",
-	Usage:   "Retrieves a single meeting by its ID. `$transcript` is the file ID of the\ncanonical transcript. `$transcripts` lists the file ID of every transcript on\nthe meeting. `$note` lists the note IDs attached to the meeting. Meeting fields\nand transcript visibility are redacted based on the caller-specific privacy\nresolution, and the response includes a read-only `accessLevel`.",
+	Usage:   "Retrieves a single meeting by its ID. `$transcript` is the file ID of the\ncanonical transcript. `$transcripts` lists the file ID of every transcript on\nthe meeting. `$note` lists the note IDs attached to the meeting. The `$account`\nand `$opportunity` relationships are read-only and are derived from the\nmeeting's `$contact` attendees and the accounts/opportunities those contacts\nbelong to. They are left out when `accessLevel` is `METADATA`, as in the\nLightfield app. A custom object's `$obj-<type>-meeting` relationship, to the\nrecords those contacts are linked to through a relationship that forwards synced\nactivity, is read-only and left out at `METADATA` in the same way. At\n`METADATA`, the response also names no attendee: `$title` is a neutral \"Private\nmeeting\", and `$attendeeEmails`, `$organizerEmail`,\n`$manuallyAddedAttendeeEmails`, `$manuallyRemovedAttendeeEmails` and the\n`$contact` and `$member` relationships are left out. Meeting fields and\ntranscript visibility are redacted based on the caller-specific privacy\nresolution, and the response includes a read-only `accessLevel`.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -163,7 +163,7 @@ var meetingUpdate = requestflag.WithInnerFlags(cli.Command{
 
 var meetingList = cli.Command{
 	Name:    "list",
-	Usage:   "Returns a paginated list of meetings. Results are sorted by when the record was\ncreated in Lightfield (`createdAt`), newest first. This is not the meeting start\ntime. Use `offset` and `limit` to paginate through results. Each meeting is\nprivacy-filtered per caller, includes a read-only `accessLevel`, and may redact\ntranscript or content fields based on the caller-specific privacy resolution. As\nin the Lightfield app, a meeting is listed only when it is internal-only or\nlinked to an account or an active contact; this applies to every caller,\nincluding admins and workspace API keys. Pass `status=trashed` to list meetings\ncurrently in the trash instead of live records. Listing trashed records\nadditionally requires the `meetings:restore` scope. See\n<u>[List endpoints](/using-the-api/list-endpoints/)</u> for more information\nabout pagination.",
+	Usage:   "Returns a paginated list of meetings. Results are sorted by when the record was\ncreated in Lightfield (`createdAt`), newest first. This is not the meeting start\ntime. Use `offset` and `limit` to paginate through results. Each meeting is\nprivacy-filtered per caller, includes a read-only `accessLevel`, and may redact\ntranscript or content fields based on the caller-specific privacy resolution.\nThe `$account` and `$opportunity` relationships are read-only and are derived\nfrom the meeting's `$contact` attendees and the accounts/opportunities those\ncontacts belong to. They are left out when `accessLevel` is `METADATA`, as in\nthe Lightfield app. A custom object's `$obj-<type>-meeting` relationship, to the\nrecords those contacts are linked to through a relationship that forwards synced\nactivity, is read-only and left out at `METADATA` in the same way. At\n`METADATA`, the response also names no attendee: `$title` is a neutral \"Private\nmeeting\", and `$attendeeEmails`, `$organizerEmail`,\n`$manuallyAddedAttendeeEmails`, `$manuallyRemovedAttendeeEmails` and the\n`$contact` and `$member` relationships are left out. A filter on\n`$attendeeEmails` matches only meetings the caller can read in full, so it never\nlists a `METADATA` meeting. As in the Lightfield app, a meeting is listed only\nwhen it is internal-only or linked to an account or an active contact; this\napplies to every caller, including admins and workspace API keys. Pass\n`status=trashed` to list meetings currently in the trash instead of live\nrecords. Listing trashed records additionally requires the `meetings:restore`\nscope. See <u>[List endpoints](/using-the-api/list-endpoints/)</u> for more\ninformation about pagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[int64]{
@@ -240,10 +240,17 @@ var meetingCreateRecording = cli.Command{
 }
 
 var meetingDefinitions = cli.Command{
-	Name:            "definitions",
-	Usage:           "Returns the schema for the field and relationship definitions available on\nmeetings. Useful for understanding the shape of meeting data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
-	Suggest:         true,
-	Flags:           []cli.Flag{},
+	Name:    "definitions",
+	Usage:   "Returns the schema for the field and relationship definitions available on\nmeetings. Useful for understanding the shape of meeting data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[bool]{
+			Name:      "include-archived",
+			Usage:     "Include archived field and relationship definitions, and those of an archived custom object type or whose other end is one. Defaults to false.",
+			Default:   false,
+			QueryPath: "includeArchived",
+		},
+	},
 	Action:          handleMeetingDefinitions,
 	HideHelpCommand: true,
 }
@@ -628,9 +635,11 @@ func handleMeetingDefinitions(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	params := githubcomlightfldlightfieldgo.MeetingDefinitionsParams{}
+
 	var res []byte
 	options = append(options, option.WithResponseBodyInto(&res))
-	_, err = client.Meeting.Definitions(ctx, options...)
+	_, err = client.Meeting.Definitions(ctx, params, options...)
 	if err != nil {
 		return err
 	}

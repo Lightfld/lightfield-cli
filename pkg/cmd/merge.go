@@ -32,7 +32,7 @@ var mergeGetMerge = cli.Command{
 
 var mergeMergeAccounts = requestflag.WithInnerFlags(cli.Command{
 	Name:    "merge-accounts",
-	Usage:   "Requires an `Idempotency-Key` header. Use a new key for each intended merge and\nreuse it only when retrying the same merge; a missing header returns 400.",
+	Usage:   "Supports idempotency via the `Idempotency-Key` header. Use a new key for each\nintended merge and reuse it only when retrying the same merge.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -71,7 +71,7 @@ var mergeMergeAccounts = requestflag.WithInnerFlags(cli.Command{
 
 var mergeMergeContacts = requestflag.WithInnerFlags(cli.Command{
 	Name:    "merge-contacts",
-	Usage:   "Requires an `Idempotency-Key` header. Use a new key for each intended merge and\nreuse it only when retrying the same merge; a missing header returns 400.",
+	Usage:   "Supports idempotency via the `Idempotency-Key` header. Use a new key for each\nintended merge and reuse it only when retrying the same merge.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -110,7 +110,7 @@ var mergeMergeContacts = requestflag.WithInnerFlags(cli.Command{
 
 var mergeMergeObjectValues = requestflag.WithInnerFlags(cli.Command{
 	Name:    "merge-object-values",
-	Usage:   "Requires an `Idempotency-Key` header. Use a new key for each intended merge and\nreuse it only when retrying the same merge; a missing header returns 400.",
+	Usage:   "Supports idempotency via the `Idempotency-Key` header. Use a new key for each\nintended merge and reuse it only when retrying the same merge.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -155,7 +155,7 @@ var mergeMergeObjectValues = requestflag.WithInnerFlags(cli.Command{
 
 var mergeMergeOpportunities = requestflag.WithInnerFlags(cli.Command{
 	Name:    "merge-opportunities",
-	Usage:   "Requires an `Idempotency-Key` header. Use a new key for each intended merge and\nreuse it only when retrying the same merge; a missing header returns 400.",
+	Usage:   "Supports idempotency via the `Idempotency-Key` header. Use a new key for each\nintended merge and reuse it only when retrying the same merge.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

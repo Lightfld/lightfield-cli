@@ -18,6 +18,7 @@ func TestFileCreate(t *testing.T) {
 			"--filename", "x",
 			"--mime-type", "mimeType",
 			"--size-bytes", "1",
+			"--path", "x",
 			"--purpose", "meeting_transcript",
 		)
 	})
@@ -28,6 +29,7 @@ func TestFileCreate(t *testing.T) {
 			"filename: x\n" +
 			"mimeType: mimeType\n" +
 			"sizeBytes: 1\n" +
+			"path: x\n" +
 			"purpose: meeting_transcript\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
@@ -54,8 +56,11 @@ func TestFileList(t *testing.T) {
 			t,
 			"--api-key", "string",
 			"file", "list",
+			"--after", "after",
 			"--limit", "1",
 			"--offset", "0",
+			"--parent-id", "parentId",
+			"--record-id", "recordId",
 		)
 	})
 }
@@ -115,6 +120,30 @@ func TestFileComplete(t *testing.T) {
 			"--api-key", "string",
 			"file", "complete",
 			"--id", "id",
+		)
+	})
+}
+
+func TestFileCreateFromStorage(t *testing.T) {
+	t.Run("regular flags", func(t *testing.T) {
+		mocktest.TestRunMockTestWithFlags(
+			t,
+			"--api-key", "string",
+			"file", "create-from-storage",
+			"--purpose", "meeting_recording",
+			"--url", "url",
+		)
+	})
+
+	t.Run("piping data", func(t *testing.T) {
+		// Test piping YAML data over stdin
+		pipeData := []byte("" +
+			"purpose: meeting_recording\n" +
+			"url: url\n")
+		mocktest.TestRunMockTestWithPipeAndFlags(
+			t, pipeData,
+			"--api-key", "string",
+			"file", "create-from-storage",
 		)
 	})
 }

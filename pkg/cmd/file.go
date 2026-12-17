@@ -38,8 +38,13 @@ var fileCreate = cli.Command{
 			BodyPath: "sizeBytes",
 		},
 		&requestflag.Flag[string]{
+			Name:     "path",
+			Usage:    "Required with `purpose: \"filesystem\"`, and rejected with any other purpose: the file path to write, such as `knowledge/workspace/sales/pricing.md` or `skills/user/my-skill/SKILL.md`. Completing the upload replaces any file already there, which also requires the `filesystem:update` scope. Requires the `filesystem:create` scope.",
+			BodyPath: "path",
+		},
+		&requestflag.Flag[string]{
 			Name:     "purpose",
-			Usage:    "Optional validation hint. When provided, the server enforces purpose-specific MIME type and file size constraints. Use `meeting_transcript` for files that will be attached to a meeting as its transcript. Use `meeting_recording` for the audio or video of an uploaded meeting recording (MP4, WebM, QuickTime, MP3, M4A, WAV or OGG). Use `knowledge_user` or `knowledge_workspace` to stage an upload for the authenticated user or workspace. Completing the upload does not add it to Knowledge; promote it separately through the agent or Knowledge workflow. Use `contact_avatar` for an image that will be set as a contact photo through the contact `$profilePhotoUrl` field. Not returned in responses.",
+			Usage:    "Optional validation hint. When provided, the server enforces purpose-specific MIME type and file size constraints. Use `meeting_transcript` for files that will be attached to a meeting as its transcript. Use `meeting_recording` for the audio or video of an uploaded meeting recording (MP4, WebM, QuickTime, MP3, M4A, WAV or OGG). Use `knowledge_user` or `knowledge_workspace` to stage an upload for the authenticated user or workspace. Completing the upload does not add it to Knowledge; promote it separately through the agent or Knowledge workflow. Use `contact_avatar` for an image that will be set as a contact photo through the contact `$profilePhotoUrl` field. Use `filesystem` with `path` to place the file in Knowledge or Skills when the upload completes; API keys need the `filesystem:create` scope selected, which a full-access key or sandbox session does not have. Only the API key or MCP user that created the upload can complete or read it, and file lists omit it. Not returned in responses.",
 			BodyPath: "purpose",
 		},
 	},
@@ -68,6 +73,11 @@ var fileList = cli.Command{
 	Usage:   "Returns a paginated list of files in your workspace. Results are sorted by when\nthe record was created in Lightfield (`createdAt`), newest first. Use `offset`\nand `limit` to paginate through results. See\n<u>[List endpoints](/using-the-api/list-endpoints/)</u> for more information\nabout pagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:      "after",
+			Usage:     "With `recordId` and no `parentId`, the file id of the last row on the previous page. The next page is the rows after that id in kind, title, id order.",
+			QueryPath: "after",
+		},
 		&requestflag.Flag[int64]{
 			Name:      "limit",
 			Usage:     "Maximum number of records to return. Defaults to 25, maximum 25.",
@@ -77,6 +87,16 @@ var fileList = cli.Command{
 			Name:      "offset",
 			Usage:     "Number of records to skip for pagination. Defaults to 0.",
 			QueryPath: "offset",
+		},
+		&requestflag.Flag[string]{
+			Name:      "parent-id",
+			Usage:     "With `recordId`, the Drive folder whose children to list. Requires `recordId`.",
+			QueryPath: "parentId",
+		},
+		&requestflag.Flag[string]{
+			Name:      "record-id",
+			Usage:     "Public id of an account, contact, opportunity, or custom object (`acc_`, `con_`, `opp_`, or `obj_`). When set, the list is that record’s Google Drive, OneDrive and SharePoint tree instead of the workspace file list.",
+			QueryPath: "recordId",
 		},
 	},
 	Action:          handleFileList,
@@ -121,6 +141,28 @@ var fileComplete = cli.Command{
 		},
 	},
 	Action:          handleFileComplete,
+	HideHelpCommand: true,
+}
+
+var fileCreateFromStorage = cli.Command{
+	Name:    "create-from-storage",
+	Usage:   "Copies a file from the caller’s connected Google Drive, OneDrive or SharePoint\ninto a new file, without sending its bytes through the caller. Use it for files\ntoo large to download and re-upload, such as meeting recordings, up to 512 MB.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:     "purpose",
+			Usage:    "What the file is for. `meeting_recording` for the audio or video of a meeting recording (MP4, WebM, QuickTime, MP3, M4A, WAV or OGG). `meeting_transcript` for a plain text or markdown transcript.",
+			Required: true,
+			BodyPath: "purpose",
+		},
+		&requestflag.Flag[string]{
+			Name:     "url",
+			Usage:    "Link to the file in Google Drive, OneDrive or SharePoint, as the storage shows it or shares it.",
+			Required: true,
+			BodyPath: "url",
+		},
+	},
+	Action:          handleFileCreateFromStorage,
 	HideHelpCommand: true,
 }
 
@@ -358,6 +400,47 @@ func handleFileComplete(ctx context.Context, cmd *cli.Command) error {
 		Format:         format,
 		RawOutput:      cmd.Root().Bool("raw-output"),
 		Title:          "file complete",
+		Transform:      transform,
+	})
+}
+
+func handleFileCreateFromStorage(ctx context.Context, cmd *cli.Command) error {
+	client := githubcomlightfldlightfieldgo.NewClient(getDefaultRequestOptions(cmd)...)
+	unusedArgs := cmd.Args().Slice()
+
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	options, err := flagOptions(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatComma,
+		ApplicationJSON,
+		false,
+	)
+	if err != nil {
+		return err
+	}
+
+	params := githubcomlightfldlightfieldgo.FileNewFromStorageParams{}
+
+	var res []byte
+	options = append(options, option.WithResponseBodyInto(&res))
+	_, err = client.File.NewFromStorage(ctx, params, options...)
+	if err != nil {
+		return err
+	}
+
+	obj := gjson.ParseBytes(res)
+	format := cmd.Root().String("format")
+	explicitFormat := cmd.Root().IsSet("format")
+	transform := cmd.Root().String("transform")
+	return ShowJSON(obj, ShowJSONOpts{
+		ExplicitFormat: explicitFormat,
+		Format:         format,
+		RawOutput:      cmd.Root().Bool("raw-output"),
+		Title:          "file create-from-storage",
 		Transform:      transform,
 	})
 }

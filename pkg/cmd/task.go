@@ -126,9 +126,19 @@ var taskUpdate = requestflag.WithInnerFlags(cli.Command{
 
 var taskList = cli.Command{
 	Name:    "list",
-	Usage:   "Returns a paginated list of tasks. Results are sorted by when the record was\ncreated in Lightfield (`createdAt`), newest first. Use `offset` and `limit` to\npaginate through results. Pass `status=trashed` to list tasks currently in the\ntrash instead of live records. Listing trashed records additionally requires the\n`tasks:restore` scope. See\n<u>[List endpoints](/using-the-api/list-endpoints/)</u> for more information\nabout pagination.",
+	Usage:   "Returns a paginated list of tasks. Results are sorted by when the record was\ncreated in Lightfield (`createdAt`), newest first, unless you set `sort`; sort\nby `$updatedAt` to poll for changes. Filter with `field[operator]=value`\nparameters, which must all match, or with a JSON `filter` for `or` logic and\nnested groups. Use `fields` to return only the fields you need, which makes\nlarge pulls much smaller. Use `offset` and `limit` to paginate through results.\nPass `status=trashed` to list tasks currently in the trash instead of live\nrecords. Listing trashed records additionally requires the `tasks:restore`\nscope. See <u>[List endpoints](/using-the-api/list-endpoints/)</u> for more\ninformation about pagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:      "fields",
+			Usage:     "Comma-separated field and relationship keys to return, keyed as in the record (`$name,$stage,region`). Each record then holds only these in `fields` and `relationships`; `id`, timestamps and `httpLink` are always returned. Omit to return every field. Selecting fewer fields makes large pulls much smaller.",
+			QueryPath: "fields",
+		},
+		&requestflag.Flag[string]{
+			Name:      "filter",
+			Usage:     "A JSON filter tree, for `or` logic or nested groups: one condition `{\"field\": \"$stage\", \"operator\": \"equal\", \"value\": \"Proposal\"}`, or an `and` / `or` group whose items are conditions or one more level of groups, e.g. `{\"or\": [{\"field\": \"$stage\", \"value\": \"Proposal\"}, {\"field\": \"$stage\", \"value\": \"Negotiation\"}]}`. `operator` defaults to `equal`, or `contains` for a field that holds several values; prefix it with `-` to negate. At most 25 conditions. URL-encode the JSON. It is ANDed with any `field[operator]=value` parameters.",
+			QueryPath: "filter",
+		},
 		&requestflag.Flag[int64]{
 			Name:      "limit",
 			Usage:     "Maximum number of records to return. Defaults to 25, maximum 25.",
@@ -138,6 +148,11 @@ var taskList = cli.Command{
 			Name:      "offset",
 			Usage:     "Number of records to skip for pagination. Defaults to 0.",
 			QueryPath: "offset",
+		},
+		&requestflag.Flag[string]{
+			Name:      "sort",
+			Usage:     "Result order: `$createdAt` or `$updatedAt`, oldest first, or prefixed with `-` for newest first. Defaults to `-$createdAt`. Use `$updatedAt` to process changes oldest first.",
+			QueryPath: "sort",
 		},
 		&requestflag.Flag[string]{
 			Name:      "status",
@@ -170,10 +185,17 @@ var taskDelete = cli.Command{
 }
 
 var taskDefinitions = cli.Command{
-	Name:            "definitions",
-	Usage:           "Returns the schema for the field and relationship definitions available on\ntasks. Useful for understanding the shape of task data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
-	Suggest:         true,
-	Flags:           []cli.Flag{},
+	Name:    "definitions",
+	Usage:   "Returns the schema for the field and relationship definitions available on\ntasks. Useful for understanding the shape of task data before creating or\nupdating records. See\n<u>[Fields and relationships](/using-the-api/fields-and-relationships/)</u> for\nmore details.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[bool]{
+			Name:      "include-archived",
+			Usage:     "Include archived field and relationship definitions, and those of an archived custom object type or whose other end is one. Defaults to false.",
+			Default:   false,
+			QueryPath: "includeArchived",
+		},
+	},
 	Action:          handleTaskDefinitions,
 	HideHelpCommand: true,
 }
@@ -439,9 +461,11 @@ func handleTaskDefinitions(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	params := githubcomlightfldlightfieldgo.TaskDefinitionsParams{}
+
 	var res []byte
 	options = append(options, option.WithResponseBodyInto(&res))
-	_, err = client.Task.Definitions(ctx, options...)
+	_, err = client.Task.Definitions(ctx, params, options...)
 	if err != nil {
 		return err
 	}
