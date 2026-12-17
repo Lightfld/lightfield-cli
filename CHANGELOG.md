@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/Lightfld/lightfield-cli/compare/v0.9.0...v0.10.0) (2026-12-17)
+
+
+### Features
+
+* **cli:** add filesystem, automation and workspace policy commands, and accept JSON in --filter ([15b1710](https://github.com/Lightfld/lightfield-cli/commit/15b1710bb438d0c45f56983f4777f1052178e145))
+* **cli:** add filesystem, automation and workspace policy commands, and accept JSON in --filter ([2ab9fde](https://github.com/Lightfld/lightfield-cli/commit/2ab9fdeac9f8834055a431012083576630fd11f5))
+
 ## [0.9.0](https://github.com/Lightfld/lightfield-cli/compare/v0.8.0...v0.9.0) (2026-11-13)
 
 
