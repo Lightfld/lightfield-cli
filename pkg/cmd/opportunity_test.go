@@ -107,7 +107,7 @@ func TestOpportunityList(t *testing.T) {
 			"--api-key", "string",
 			"opportunity", "list",
 			"--fields", "fields",
-			"--filter", "filter",
+			"--filter", `{"field": "$name", "value": "name"}`,
 			"--limit", "1",
 			"--offset", "0",
 			"--sort", "$createdAt",

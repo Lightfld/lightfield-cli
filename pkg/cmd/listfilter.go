@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Lightfld/lightfield-go/option"
@@ -48,23 +49,42 @@ func init() {
 		&sequenceListMessages,
 		&taskList,
 	} {
+		usage := "Filter by a field, as `FIELD[OPERATOR]=VALUE`, e.g. '$stage[equal]=Qualified'; the operator defaults to equal. Repeat to require every filter. Single-quote each filter so the shell doesn't expand $."
+		// The generated JSON filter flag has the same name; this flag replaces it
+		// and takes both forms.
+		c.Flags = slices.DeleteFunc(c.Flags, func(f cli.Flag) bool {
+			generated := slices.Contains(f.Names(), filterFlagName)
+			if generated {
+				usage += ` For "or" logic or nested groups, pass one JSON filter instead, e.g. '{"or": [{"field": "$stage", "value": "Proposal"}, {"field": "$stage", "value": "Negotiation"}]}'.`
+			}
+			return generated
+		})
 		c.Flags = append(c.Flags, &cli.GenericFlag{
 			Name:  filterFlagName,
-			Usage: "Filter by a field, as `FIELD[OPERATOR]=VALUE`, e.g. '$stage[equal]=Qualified'; the operator defaults to equal. Repeat to require every filter. Single-quote each filter so the shell doesn't expand $.",
+			Usage: usage,
 			Value: &filterValues{},
 		})
 	}
 }
 
 // listFilterOptions turns each --filter into a raw query parameter, which the
-// API reads as a `$field[operator]=value` filter.
+// API reads as a `$field[operator]=value` filter. A JSON filter is sent whole.
 func listFilterOptions(cmd *cli.Command) ([]option.RequestOption, error) {
 	filters, ok := cmd.Value(filterFlagName).([]string)
 	if !ok {
 		return nil, nil
 	}
 	var options []option.RequestOption
+	hasJSONFilter := false
 	for _, filter := range filters {
+		if strings.HasPrefix(strings.TrimSpace(filter), "{") {
+			if hasJSONFilter {
+				return nil, fmt.Errorf("Only one JSON --filter is allowed: combine them in an \"and\" group")
+			}
+			hasJSONFilter = true
+			options = append(options, option.WithQuery(filterFlagName, filter))
+			continue
+		}
 		key, value, found := strings.Cut(filter, "=")
 		if !found || key == "" {
 			return nil, fmt.Errorf("Invalid --filter %q: expected FIELD[OPERATOR]=VALUE, e.g. '$stage[equal]=Qualified'", filter)
