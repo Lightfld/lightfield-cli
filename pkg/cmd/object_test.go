@@ -90,7 +90,7 @@ func TestObjectList(t *testing.T) {
 			"object", "list",
 			"--entity-slug", "entitySlug",
 			"--fields", "fields",
-			"--filter", "filter",
+			"--filter", `{"field": "$name", "value": "name"}`,
 			"--limit", "1",
 			"--offset", "0",
 			"--sort", "$createdAt",

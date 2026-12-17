@@ -136,7 +136,7 @@ func TestTaskList(t *testing.T) {
 			"--api-key", "string",
 			"task", "list",
 			"--fields", "fields",
-			"--filter", "filter",
+			"--filter", `{"field": "$name", "value": "name"}`,
 			"--limit", "1",
 			"--offset", "0",
 			"--sort", "$createdAt",

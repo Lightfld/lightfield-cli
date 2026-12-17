@@ -74,3 +74,25 @@ func TestListFilterRejectsKeysOwnedByOtherFlags(t *testing.T) {
 	require.ErrorContains(t, err, "use --limit instead")
 	assert.Nil(t, req)
 }
+
+func TestListFilterSendsJSONFilterWhole(t *testing.T) {
+	jsonFilter := `{"or": [{"field": "$stage", "value": "A=B"}, {"field": "$stage", "value": "C"}]}`
+	req, err := runAgainstServer(t,
+		"task", "list",
+		"--filter", jsonFilter,
+		"--filter", "$name[equal]=Acme, Inc.",
+	)
+	require.NoError(t, err)
+	require.NotNil(t, req)
+
+	assert.Equal(t, url.Values{
+		"filter":       {jsonFilter},
+		"$name[equal]": {"Acme, Inc."},
+	}, req.URL.Query())
+}
+
+func TestListFilterRejectsSecondJSONFilter(t *testing.T) {
+	req, err := runAgainstServer(t, "note", "list", "--filter", `{"field":"a"}`, "--filter", `{"field":"b"}`)
+	require.ErrorContains(t, err, "Only one JSON --filter")
+	assert.Nil(t, req)
+}
